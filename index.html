@@ -45,15 +45,21 @@ h1{color:#fff;text-shadow:0 3px 0 #16307a,0 6px 14px rgba(10,20,70,.4)}
 button{background:#ffcb05;color:#142049;border:2px solid #16307a;font-weight:800}
 #grid button{background:var(--field);color:var(--ink)}
 body:not(.photo)::before{background:linear-gradient(165deg,#e3262f 0 30%,#ffcb05 30% 34%,#2a67d1 34%)}
+#pop{width:min(94vw,34rem);max-height:88vh;max-height:88dvh;padding:0;border:0;background:none;color:var(--ink);overflow:auto;overscroll-behavior:contain;border-radius:26px}
+#pop::backdrop{background:rgba(8,14,44,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#pop .glass{margin:0}#pop h2{padding-right:3.2rem}
+#close{position:sticky;top:.7rem;float:right;margin:.7rem .7rem -3.6rem 0;z-index:2;width:2.8rem;height:2.8rem;padding:0;background:var(--glass);color:var(--ink);border:1px solid var(--edge);-webkit-backdrop-filter:blur(14px) saturate(170%);backdrop-filter:blur(14px) saturate(170%)}
+body:has(#pop[open]){overflow:hidden}
 </style></head><body><main>
 <h1>Gotta price ’em all</h1><p class="tag">Trainer, check the price before you hand over your coins.</p><div class="glass"><h2>Find a Pokémon</h2><label for="q">Search every series and set</label><input id="q" type="search" enterkeyhint="search" placeholder="e.g. Gengar"><p><button id="go">Search</button></p>
 <h2>Or choose your set</h2>
+<label for="lang">Card language</label><select id="lang"><option value="en">English cards</option><option value="ja">Japanese cards</option></select>
 <label for="cur">Currency</label><select id="cur"><option value="AUD">Australian dollars (A$)</option><option value="JPY">Japanese yen (¥)</option></select>
 <label for="series">Series</label><select id="series"><option value="me">Mega Evolution</option><option value="sv">Scarlet &amp; Violet</option><option value="swsh">Sword &amp; Shield</option></select>
 <label for="set">Set</label><select id="set"></select>
 <p id="status" class="note" role="status"></p>
 <div id="grid"></div>
-</div><div class="glass"><h2 id="check">Am I being ripped off?</h2>
+</div><div id="home"><div class="glass" id="panel"><h2 id="check">Am I being ripped off?</h2>
 <div class="two"><button id="buy" aria-pressed="true">I’m buying</button><button id="sell" aria-pressed="false">I’m selling</button></div>
 <img id="big" alt="" hidden style="display:block;width:100%;max-width:20rem;margin:1rem auto;border-radius:14px">
 <style>#big[hidden]{display:none!important}</style>
@@ -67,10 +73,11 @@ body:not(.photo)::before{background:linear-gradient(165deg,#e3262f 0 30%,#ffcb05
 <p id="source" class="note"></p>
 <div id="verdict" aria-live="polite"></div>
 <p><button id="save">Save this check</button></p>
-<ul id="saved"></ul></div>
+<ul id="saved"></ul></div></div>
 
 <div class="glass"><label for="bg">Your background picture</label><input id="bg" type="file" accept="image/*"><p><button id="nobg">Use the colour background</button></p><p id="bgnote" class="note">The picture stays on this device.</p></div>
 </main>
+<dialog id="pop" aria-labelledby="check"><button id="close" aria-label="Close">✕</button></dialog>
 <script>
 const $=id=>document.getElementById(id),sym=()=>$('cur').value==='JPY'?'¥':'A$',money=n=>sym()+n.toFixed($('cur').value==='JPY'?0:2);
 let mode='buy',saved=[];
@@ -107,7 +114,8 @@ $('save').onclick=()=>{const v=judge();if(!v)return;saved.unshift(($('item').val
 let rate=null;
 const rates=fetch('https://api.frankfurter.dev/v1/latest?base=USD&symbols=AUD,EUR,JPY').then(r=>r.json()).then(d=>rate={AUD:{usd:d.rates.AUD,eur:d.rates.AUD/d.rates.EUR},JPY:{usd:d.rates.JPY,eur:d.rates.JPY/d.rates.EUR}}).catch(()=>{});
 const cache={};
-function card(id){return cache[id]||(cache[id]=get('cards/'+id).catch(e=>{delete cache[id];throw e}))}
+const key=id=>$('lang').value+'/'+id;
+function card(id){const k=key(id);return cache[k]||(cache[k]=get('cards/'+encodeURIComponent(id)).catch(e=>{delete cache[k];throw e}))}
 function prices(c){
  const out=[];if(!rate)return out;
  const p=c.pricing||{};
@@ -131,18 +139,18 @@ let active=0;const queue=[];
 function pump(){while(active<4&&queue.length){const{id,el}=queue.shift();if(!el.isConnected)continue;active++;
  rates.then(()=>card(id)).then(c=>{const p=prices(c);el.textContent=p.length?money(p[0].value):'No price'}).catch(()=>el.textContent='No price').finally(()=>{active--;pump()})}}
 const seen=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){seen.unobserve(e.target);queue.push({id:e.target.dataset.id,el:e.target})}});pump()});
-const API='https://api.tcgdex.net/v2/en/';
-async function get(p){const r=await fetch(API+p);if(!r.ok)throw 0;return r.json()}
+const API='https://api.tcgdex.net/v2/';
+async function get(p){const r=await fetch(API+$('lang').value+'/'+p);if(!r.ok)throw 0;return r.json()}
 const fail=()=>$('status').textContent='Couldn’t load cards. Check your connection and pick the set again.';
 let seriesRun=0,setRun=0;
 async function loadSeries(){
  const n=++seriesRun;setRun++;$('grid').textContent='';$('set').textContent='';$('status').textContent='Loading sets…';
- try{const d=await get('series/'+$('series').value);if(n!==seriesRun)return;
+ try{const d=await get('series/'+encodeURIComponent($('series').value));if(n!==seriesRun)return;
   d.sets.slice().reverse().forEach(x=>$('set').add(new Option(x.name,x.id)));loadSet()}catch(e){if(n===seriesRun)fail()}
 }
 async function loadSet(){
  const n=++setRun;$('grid').textContent='';$('status').textContent='Loading cards…';
- try{const d=await get('sets/'+$('set').value);if(n!==setRun)return;
+ try{const d=await get('sets/'+encodeURIComponent($('set').value));if(n!==setRun)return;
   $('status').textContent=d.cards.length?d.cards.length+' cards. Tap one to price check it.':'No cards listed for this set yet.';
   d.cards.forEach(c=>tile(c,d.name));
  }catch(e){if(n===setRun)fail()}
@@ -153,7 +161,7 @@ function tile(c,setName,showSet){
  b.append(label);
  if(showSet){const t=document.createElement('small');t.style.display='block';t.textContent=setName;b.append(t)}
  const tag=document.createElement('strong');tag.style.display='block';tag.textContent='…';tag.dataset.id=c.id;b.append(tag);seen.observe(tag);
- b.onclick=()=>{const big=$('big');big.hidden=true;big.removeAttribute('src');if(c.image){big.alt=label;big.onload=()=>big.hidden=false;big.src=c.image+'/high.webp'}$('item').value=label+' '+setName;$('item').oninput();$('market').value=$('shop').value='';show();pick(c.id);$('check').scrollIntoView()};
+ b.onclick=()=>{const big=$('big');big.hidden=true;big.removeAttribute('src');if(c.image){big.alt=label;big.onload=()=>big.hidden=false;big.src=c.image+'/high.webp'}$('item').value=label+' '+setName+($('lang').value==='ja'?' Japanese':'');$('item').oninput();$('market').value=$('shop').value='';show();pick(c.id);$('pop').append($('panel'));$('pop').showModal();$('pop').scrollTop=0};
  $('grid').append(b)
 }
 let allSets=null;
@@ -161,7 +169,13 @@ async function search(){
  const q=$('q').value.trim();if(!q)return;
  seriesRun++;const n=++setRun;$('q').blur();$('grid').textContent='';$('status').textContent='Searching every set…';
  try{
-  const[cards,sets]=await Promise.all([get('cards?name='+encodeURIComponent(q)),allSets||get('sets')]);
+  let name=q;
+  if($('lang').value==='ja'&&/^[\x20-\x7eé♀♂]+$/.test(q)){
+   const r=await fetch('https://pokeapi.co/api/v2/pokemon-species/'+encodeURIComponent(q.toLowerCase().replace(/[.'’:]/g,'').replace(/\s+/g,'-'))+'/');
+   if(!r.ok){if(n===setRun)$('status').textContent='Couldn’t match that name. Check the spelling, or type it in Japanese.';return}
+   name=(await r.json()).names.find(x=>x.language.name.toLowerCase()==='ja-hrkt').name
+  }
+  const[cards,sets]=await Promise.all([get('cards?name='+encodeURIComponent(name)),allSets||get('sets')]);
   if(n!==setRun)return;allSets=sets;
   const order=new Map(sets.map((x,i)=>[x.id,{name:x.name,i}]));
   const setOf=c=>order.get(c.id.slice(0,c.id.lastIndexOf('-')))||{name:'Unknown set',i:-1};
@@ -180,12 +194,26 @@ $('cur').onchange=async()=>{
  if(!rate){$('cur').value=old;$('status').textContent='Couldn’t get the exchange rate. Reload to try again.';return}
  for(const id of['market','shop'])if($(id).value)$(id).value=($(id).value*rate[c].usd/rate[old].usd).toFixed(c==='JPY'?0:2);
  old=c;labels();
- document.querySelectorAll('#grid strong').forEach(el=>{if(cache[el.dataset.id])cache[el.dataset.id].then(d=>{const p=prices(d);el.textContent=p.length?money(p[0].value):'No price'}).catch(()=>{})});
+ document.querySelectorAll('#grid strong').forEach(el=>{if(cache[key(el.dataset.id)])cache[key(el.dataset.id)].then(d=>{const p=prices(d);el.textContent=p.length?money(p[0].value):'No price'}).catch(()=>{})});
  if(found.length){const i=$('finish').selectedIndex,typed=$('market').value;
   const d=await card(current);found=prices(d);$('finish').textContent='';found.forEach(f=>$('finish').add(new Option(f.name+', '+money(f.value))));$('finish').selectedIndex=i;$('market').value=typed;
   $('source').textContent=found[i].from+' raw price, converted to '+c+'. Type over it for a graded card.'}
  show()
 };
+const enSeries=$('series').innerHTML;let langRun=0;
+$('lang').onchange=async()=>{
+ const n=++langRun;seriesRun++;setRun++;picked++;allSets=null;found=[];current=null;
+ $('grid').textContent=$('set').textContent=$('finish').textContent=$('source').textContent='';$('finish').disabled=true;
+ $('item').value=$('market').value=$('shop').value='';$('big').hidden=true;show();
+ if($('lang').value==='en'){$('series').innerHTML=enSeries;return loadSeries()}
+ $('series').textContent='';$('status').textContent='Loading Japanese series…';
+ try{const d=await get('series');if(n!==langRun)return;
+  d.filter(x=>x.id.toLowerCase()!=='tcgp').reverse().forEach(x=>$('series').add(new Option(x.name,x.id)));loadSeries()
+ }catch(e){if(n===langRun)$('status').textContent='Couldn’t load Japanese cards. Pick the language again.'}
+};
+$('close').onclick=()=>$('pop').close();
+$('pop').onclick=e=>{if(e.target===$('pop'))$('pop').close()};
+$('pop').addEventListener('close',()=>$('home').append($('panel')));
 show();list();loadSeries();
 function setBg(u){document.body.classList.toggle('photo',!!u);if(u)document.body.style.setProperty('--bgimg','url("'+u+'")')}
 try{setBg(localStorage.getItem('bg'))}catch(e){}
@@ -195,7 +223,7 @@ $('bg').onchange=()=>{const f=$('bg').files[0];if(!f)return;const i=new Image();
  i.onerror=()=>$('bgnote').textContent='Couldn’t open that picture. Try a JPG or PNG.';
  i.src=URL.createObjectURL(f)};
 $('nobg').onclick=()=>{setBg();$('bg').value='';try{localStorage.removeItem('bg')}catch(e){}$('bgnote').textContent='Colour background restored.'};
-const V='2';
+const V='4';
 async function update(){
  try{
   const t=await(await fetch(location.pathname,{cache:'no-store'})).text();
