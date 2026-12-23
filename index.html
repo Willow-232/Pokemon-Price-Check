@@ -146,15 +146,18 @@ let seriesRun=0,setRun=0;
 async function loadSeries(){
  const n=++seriesRun;setRun++;$('grid').textContent='';$('set').textContent='';$('status').textContent='Loading sets…';
  try{const d=await get('series/'+encodeURIComponent($('series').value));if(n!==seriesRun)return;
-  d.sets.slice().reverse().forEach(x=>$('set').add(new Option(x.name,x.id)));loadSet()}catch(e){if(n===seriesRun)fail()}
+  d.sets.slice().reverse().forEach(x=>$('set').add(new Option(english(jaSets,x),x.id)));loadSet()}catch(e){if(n===seriesRun)fail()}
 }
 async function loadSet(){
  const n=++setRun;$('grid').textContent='';$('status').textContent='Loading cards…';
  try{const d=await get('sets/'+encodeURIComponent($('set').value));if(n!==setRun)return;
   $('status').textContent=d.cards.length?d.cards.length+' cards. Tap one to price check it.':'No cards listed for this set yet.';
-  d.cards.forEach(c=>tile(c,d.name));
+  d.cards.forEach(c=>tile(c,english(jaSets,d)));
  }catch(e){if(n===setRun)fail()}
 }
+const pairs=t=>Object.fromEntries(t.split('|').map(x=>[x.slice(0,x.indexOf(':')),x.slice(x.indexOf(':')+1)]));
+const jaSeries=pairs("ADV:ADV|BW:Black & White|DP:Diamond & Pearl|L:LEGEND|M:MEGA|PCG:PCG|PMCG:Original series|S:Sword & Shield|SM:Sun & Moon|SV:Scarlet & Violet|VS:VS|XY:XY|XYb:XY BREAK|e:Pokémon Card e|neo:Neo|web:Web|misc:Other"),jaSets=pairs("M-P:Mega promo cards|M1L:Mega Brave|M1S:Mega Symphonia|M2:Inferno X|M2a:MEGA Dream ex|M3:Munikis Zero (Nihil Zero)|M4:Ninja Spinner|M5:Abyss Eye|M6:Storm Emeralda|M6a:30th Celebration|MBG:Starter Set Mega Gengar ex|MC:Start Deck 100 Battle Collection|MF:30th Celebration Premium Deck Set Espeon & Umbreon|S1W:Sword|S1H:Shield|S1a:VMAX Rising|S2:Rebellion Crash|S2a:Explosive Flame Walker|S3:Infinity Zone|S3a:Legendary Heartbeat|S4:Amazing Volt Tackle|S4a:Shiny Star V|S5I:Single Strike Master|S5R:Rapid Strike Master|S5a:Matchless Fighters|S6H:Silver Lance|S6K:Jet-Black Spirit|S6a:Eevee Heroes|S7D:Skyscraping Perfection|S7R:Blue Sky Stream|S8:Fusion Arts|S8a:25th Anniversary Collection|S8b:VMAX Climax|S9:Star Birth|S9a:Battle Region|S10D:Time Gazer|S10P:Space Juggler|S10a:Dark Phantasma|S10b:Pokémon GO|S11:Lost Abyss|S11a:Incandescent Arcana|S12:Paradigm Trigger|S12a:VSTAR Universe|SV-P:Scarlet & Violet promo cards|SV1S:Scarlet ex|SV1V:Violet ex|SV1a:Triplet Beat|SV2P:Snow Hazard|SV2D:Clay Burst|SV2a:Pokémon Card 151|SV3:Ruler of the Black Flame|SV3a:Raging Surf|SV4K:Ancient Roar|SV4M:Future Flash|SV4a:Shiny Treasure ex|SV5K:Wild Force|SV5M:Cyber Judge|SV5a:Crimson Haze|SV6:Mask of Change|SV6a:Night Wanderer|SV7:Stellar Miracle|SV7a:Paradise Dragona|SV8:Super Electric Breaker|SV8a:Terastal Fest ex|SV9:Battle Partners|SV9a:Heat Wave Arena|SV10:Glory of Team Rocket|SV11B:Black Bolt|SV11W:White Flare|SVK:Deck Build Box Stellar Miracle|SVLN:Starter Set Stellar Sylveon ex|SVLS:Starter Set Stellar Ceruledge ex|WCS23:World Championships 2023 Pikachu deck|SM0:Pikachu and New Friends|SM1S:Collection Sun|SM1M:Collection Moon|SM1p:Sun & Moon|SM1+:Sun & Moon|SM2K:Islands Await You|SM2L:Alolan Moonlight|SM2p:Facing a New Trial|sm2+:Facing a New Trial|SM3H:To Have Seen the Battle Rainbow|SM3N:Darkness that Consumes Light|SM3p:Shining Legends|SM4S:Awakened Heroes|SM4A:Ultradimensional Beasts|SM4p:GX Battle Boost|SM4+:GX Battle Boost|SM5S:Ultra Sun|SM5M:Ultra Moon|SM5p:Ultra Force|SM5+:Ultra Force|SM6:Forbidden Light|SM6a:Dragon Storm|SM6b:Champion Road|SM7:Sky-Splitting Charisma|SM7a:Thunderclap Spark|SM7b:Fairy Rise|SM8:Super-Burst Impact|SM8a:Dark Order|SM8b:GX Ultra Shiny|SM9:Tag Bolt|SM9a:Night Unison|SM9b:Full Metal Wall|SM10:Double Blaze|SM10a:GG End|SM10b:Sky Legend|SM11:Miracle Twin|SM11a:Remix Bout|SM11b:Dream League|SM12:Alter Genesis|SM12a:TAG TEAM GX Tag All Stars|SMP2:Detective Pikachu");
+function english(map,x){return $('lang').value==='ja'&&map[x.id]?map[x.id]:x.name}
 function tile(c,setName,showSet){
  const b=document.createElement('button'),label=c.name+' '+c.localId;
  if(c.image){const i=new Image();i.loading='lazy';i.alt=label;i.src=c.image+'/low.webp';b.append(i)}
@@ -177,7 +180,7 @@ async function search(){
   }
   const[cards,sets]=await Promise.all([get('cards?name='+encodeURIComponent(name)),allSets||get('sets')]);
   if(n!==setRun)return;allSets=sets;
-  const order=new Map(sets.map((x,i)=>[x.id,{name:x.name,i}]));
+  const order=new Map(sets.map((x,i)=>[x.id,{name:english(jaSets,x),i}]));
   const setOf=c=>order.get(c.id.slice(0,c.id.lastIndexOf('-')))||{name:'Unknown set',i:-1};
   const hits=cards.filter(c=>!(c.image||'').includes('/tcgp/')).sort((a,b)=>setOf(b).i-setOf(a).i);
   $('status').textContent=hits.length?hits.length+' cards found, newest sets first.':'No cards found. Check the spelling.';
@@ -208,7 +211,7 @@ $('lang').onchange=async()=>{
  if($('lang').value==='en'){$('series').innerHTML=enSeries;return loadSeries()}
  $('series').textContent='';$('status').textContent='Loading Japanese series…';
  try{const d=await get('series');if(n!==langRun)return;
-  d.filter(x=>x.id.toLowerCase()!=='tcgp').reverse().forEach(x=>$('series').add(new Option(x.name,x.id)));loadSeries()
+  d.filter(x=>x.id.toLowerCase()!=='tcgp').reverse().forEach(x=>$('series').add(new Option(english(jaSeries,x),x.id)));loadSeries()
  }catch(e){if(n===langRun)$('status').textContent='Couldn’t load Japanese cards. Pick the language again.'}
 };
 $('close').onclick=()=>$('pop').close();
@@ -223,7 +226,7 @@ $('bg').onchange=()=>{const f=$('bg').files[0];if(!f)return;const i=new Image();
  i.onerror=()=>$('bgnote').textContent='Couldn’t open that picture. Try a JPG or PNG.';
  i.src=URL.createObjectURL(f)};
 $('nobg').onclick=()=>{setBg();$('bg').value='';try{localStorage.removeItem('bg')}catch(e){}$('bgnote').textContent='Colour background restored.'};
-const V='4';
+const V='5';
 async function update(){
  try{
   const t=await(await fetch(location.pathname,{cache:'no-store'})).text();
