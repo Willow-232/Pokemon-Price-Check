@@ -46,7 +46,8 @@ button{background:#ffcb05;color:#142049;border:2px solid #16307a;font-weight:800
 #grid button{background:var(--field);color:var(--ink)}
 body:not(.photo)::before{background:linear-gradient(165deg,#e3262f 0 30%,#ffcb05 30% 34%,#2a67d1 34%)}
 </style></head><body><main>
-<h1>Gotta price ’em all</h1><p class="tag">Trainer, check the price before you hand over your coins.</p><div class="glass"><h2>Choose your set</h2>
+<h1>Gotta price ’em all</h1><p class="tag">Trainer, check the price before you hand over your coins.</p><div class="glass"><h2>Find a Pokémon</h2><label for="q">Search every series and set</label><input id="q" type="search" enterkeyhint="search" placeholder="e.g. Gengar"><p><button id="go">Search</button></p>
+<h2>Or choose your set</h2>
 <label for="cur">Currency</label><select id="cur"><option value="AUD">Australian dollars (A$)</option><option value="JPY">Japanese yen (¥)</option></select>
 <label for="series">Series</label><select id="series"><option value="me">Mega Evolution</option><option value="sv">Scarlet &amp; Violet</option><option value="swsh">Sword &amp; Shield</option></select>
 <label for="set">Set</label><select id="set"></select>
@@ -140,14 +141,33 @@ async function loadSet(){
  const n=++setRun;$('grid').textContent='';$('status').textContent='Loading cards…';
  try{const d=await get('sets/'+$('set').value);if(n!==setRun)return;
   $('status').textContent=d.cards.length?d.cards.length+' cards. Tap one to price check it.':'No cards listed for this set yet.';
-  d.cards.forEach(c=>{
-   const b=document.createElement('button'),label=c.name+' '+c.localId;
-   if(c.image){const i=new Image();i.loading='lazy';i.alt=label;i.src=c.image+'/low.webp';b.append(i)}
-   b.append(label);const tag=document.createElement('strong');tag.style.display='block';tag.textContent='…';tag.dataset.id=c.id;b.append(tag);seen.observe(tag);
-   b.onclick=()=>{$('item').value=label+' '+d.name;$('item').oninput();$('market').value=$('shop').value='';show();pick(c.id);$('check').scrollIntoView()};
-   $('grid').append(b)})
+  d.cards.forEach(c=>tile(c,d.name));
  }catch(e){if(n===setRun)fail()}
 }
+function tile(c,setName,showSet){
+ const b=document.createElement('button'),label=c.name+' '+c.localId;
+ if(c.image){const i=new Image();i.loading='lazy';i.alt=label;i.src=c.image+'/low.webp';b.append(i)}
+ b.append(label);
+ if(showSet){const t=document.createElement('small');t.style.display='block';t.textContent=setName;b.append(t)}
+ const tag=document.createElement('strong');tag.style.display='block';tag.textContent='…';tag.dataset.id=c.id;b.append(tag);seen.observe(tag);
+ b.onclick=()=>{$('item').value=label+' '+setName;$('item').oninput();$('market').value=$('shop').value='';show();pick(c.id);$('check').scrollIntoView()};
+ $('grid').append(b)
+}
+let allSets=null;
+async function search(){
+ const q=$('q').value.trim();if(!q)return;
+ seriesRun++;const n=++setRun;$('q').blur();$('grid').textContent='';$('status').textContent='Searching every set…';
+ try{
+  const[cards,sets]=await Promise.all([get('cards?name='+encodeURIComponent(q)),allSets||get('sets')]);
+  if(n!==setRun)return;allSets=sets;
+  const order=new Map(sets.map((x,i)=>[x.id,{name:x.name,i}]));
+  const setOf=c=>order.get(c.id.slice(0,c.id.lastIndexOf('-')))||{name:'Unknown set',i:-1};
+  const hits=cards.filter(c=>!(c.image||'').includes('/tcgp/')).sort((a,b)=>setOf(b).i-setOf(a).i);
+  $('status').textContent=hits.length?hits.length+' cards found, newest sets first.':'No cards found. Check the spelling.';
+  hits.forEach(c=>tile(c,setOf(c).name,true))
+ }catch(e){if(n===setRun)$('status').textContent='Search didn’t work. Check your connection and try again.'}
+}
+$('go').onclick=search;$('q').onkeydown=e=>{if(e.key==='Enter')search()};
 $('series').onchange=loadSeries;$('set').onchange=loadSet;
 function labels(){$('marketLabel').textContent='Market price ('+sym()+')';$('shopLabel').textContent=(mode==='buy'?'Shop price (':'Their offer (')+sym()+')'}
 let old='AUD',current=null;
