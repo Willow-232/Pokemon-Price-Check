@@ -71,6 +71,7 @@ body:has(#pop[open]){overflow:hidden}
 </div>
 <label for="finish">Version</label><select id="finish" disabled></select>
 <p id="source" class="note"></p>
+<div id="trend"></div>
 <div id="verdict" aria-live="polite"></div>
 <p><button id="save">Save this check</button></p>
 <ul id="saved"></ul></div></div>
@@ -108,7 +109,7 @@ function list(){
 function store(){try{localStorage.setItem('checks',JSON.stringify(saved))}catch(e){}list()}
 ['buy','sell'].forEach(k=>$(k).onclick=()=>{mode=k;$('buy').setAttribute('aria-pressed',k==='buy');$('sell').setAttribute('aria-pressed',k==='sell');labels();show()});
 $('market').oninput=$('shop').oninput=show;
-$('item').addEventListener('input',()=>$('big').hidden=true);
+$('item').addEventListener('input',()=>{$('big').hidden=true;$('trend').textContent=''});
 $('item').oninput=()=>$('ebay').href=$('item').value?'https://www.ebay.com.au/sch/i.html?LH_Sold=1&LH_Complete=1&_nkw='+encodeURIComponent('pokemon '+$('item').value):'https://www.ebay.com.au/';
 $('save').onclick=()=>{const v=judge();if(!v)return;saved.unshift(($('item').value||'Unnamed item')+': '+(mode==='buy'?'shop ':'offer ')+money(+$('shop').value)+', market '+money(+$('market').value)+'. '+v.title);store()};
 let rate=null;
@@ -126,12 +127,27 @@ function prices(c){
  return out
 }
 let found=[];
-function useFinish(){const f=found[$('finish').selectedIndex];if(!f)return;$('market').value=f.value.toFixed($('cur').value==='JPY'?0:2);$('source').textContent=f.from+' raw price, converted to '+$('cur').value+'. Type over it for a graded card.';show()}
+const HIST='https://raw.githubusercontent.com/willow-232/Pokemon-Price-Check/main/history/';
+let past={};
+async function loadPast(c,n){
+ try{const r=await fetch(HIST+$('lang').value+'/'+encodeURIComponent(c.set.id)+'.json',{cache:'no-cache'});
+  const d=r.ok?await r.json():{};if(n===picked){past=d[c.id]||{};trend()}}catch(e){}
+}
+function trend(){
+ const box=$('trend'),f=found[$('finish').selectedIndex];box.textContent='';if(!f)return;
+ const all=past[f.name]||[],pts=all.filter(x=>x[2]===all[all.length-1][2]);
+ if(pts.length<2){box.textContent='Price history builds up weekly. Check back after two updates.';return}
+ const v=pts.map(x=>x[1]),lo=Math.min(...v),span=Math.max(...v)-lo||1;
+ const ch=Math.round((v[v.length-1]/v[0]-1)*100);
+ const line=v.map((y,i)=>(i*300/(v.length-1)).toFixed(1)+','+(55-(y-lo)/span*50).toFixed(1)).join(' ');
+ box.innerHTML='<b>'+(ch>0?'Up '+ch+'%':ch<0?'Down '+-ch+'%':'No change')+'</b> since '+new Date(pts[0][0]).toLocaleDateString('en-AU')+'<svg viewBox="0 0 300 60" style="width:100%" role="img" aria-label="Price trend"><polyline fill="none" stroke="currentColor" stroke-width="3" points="'+line+'"/></svg>'
+}
+function useFinish(){trend();const f=found[$('finish').selectedIndex];if(!f)return;$('market').value=f.value.toFixed($('cur').value==='JPY'?0:2);$('source').textContent=f.from+' raw price, converted to '+$('cur').value+'. Type over it for a graded card.';show()}
 $('finish').onchange=useFinish;
 let picked=0;
 async function pick(id){
- const n=++picked;current=id;found=[];$('finish').textContent='';$('finish').disabled=true;$('source').textContent='Getting price…';
- try{await rates;const c=await card(id);if(n!==picked)return;found=prices(c)}catch(e){if(n!==picked)return}
+ const n=++picked;current=id;past={};$('trend').textContent='';found=[];$('finish').textContent='';$('finish').disabled=true;$('source').textContent='Getting price…';
+ try{await rates;const c=await card(id);if(n!==picked)return;found=prices(c);if(c.set)loadPast(c,n)}catch(e){if(n!==picked)return}
  if(!found.length){$('source').textContent='No price available. Enter the market price from eBay sold listings.';return}
  found.forEach(f=>$('finish').add(new Option(f.name+', '+money(f.value))));$('finish').disabled=false;useFinish()
 }
@@ -205,7 +221,7 @@ $('cur').onchange=async()=>{
 };
 const enSeries=$('series').innerHTML;let langRun=0;
 $('lang').onchange=async()=>{
- const n=++langRun;seriesRun++;setRun++;picked++;allSets=null;found=[];current=null;
+ const n=++langRun;seriesRun++;setRun++;picked++;past={};$('trend').textContent='';allSets=null;found=[];current=null;
  $('grid').textContent=$('set').textContent=$('finish').textContent=$('source').textContent='';$('finish').disabled=true;
  $('item').value=$('market').value=$('shop').value='';$('big').hidden=true;show();
  if($('lang').value==='en'){$('series').innerHTML=enSeries;return loadSeries()}
@@ -226,7 +242,7 @@ $('bg').onchange=()=>{const f=$('bg').files[0];if(!f)return;const i=new Image();
  i.onerror=()=>$('bgnote').textContent='Couldn’t open that picture. Try a JPG or PNG.';
  i.src=URL.createObjectURL(f)};
 $('nobg').onclick=()=>{setBg();$('bg').value='';try{localStorage.removeItem('bg')}catch(e){}$('bgnote').textContent='Colour background restored.'};
-const V='5';
+const V='6';
 async function update(){
  try{
   const t=await(await fetch(location.pathname,{cache:'no-store'})).text();
