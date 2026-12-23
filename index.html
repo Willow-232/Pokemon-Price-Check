@@ -54,9 +54,16 @@ body:has(#pop[open]){overflow:hidden}
 #guide::backdrop{background:rgba(8,14,44,.55)}#guide .glass{margin:0}
 #guide li{display:list-item;border:0;padding:.3rem 0}
 body:has(#guide[open]){overflow:hidden}
+#bar{position:sticky;top:calc(env(safe-area-inset-top,0px) + .5rem);z-index:5;display:flex;justify-content:flex-end;gap:.5rem;padding:.4rem;background:var(--glass);border:1px solid var(--edge);border-radius:999px;-webkit-backdrop-filter:blur(18px) saturate(170%);backdrop-filter:blur(18px) saturate(170%)}
+#bar button{width:2.9rem;height:2.9rem;padding:0;display:grid;place-items:center}
+.sheet{width:min(94vw,34rem);max-height:88vh;max-height:88dvh;padding:0;border:0;border-radius:26px;background:var(--base);color:var(--ink);overflow:auto;overscroll-behavior:contain}
+.sheet::backdrop{background:rgba(8,14,44,.55)}
+.sheet .glass{margin:0;border-radius:0}.sheet h2,.sheet label:first-child{padding-right:3.2rem}
+.sheet .x{position:sticky;top:.7rem;float:right;margin:.7rem .7rem -3.6rem 0;z-index:2;width:2.8rem;height:2.8rem;padding:0}
+body:has(.sheet[open]){overflow:hidden}
 </style></head><body><main>
-<h1>Gotta price ’em all</h1><p><button class="openguide">How to use this app</button></p>
-<p class="tag">Trainer, check the price before you hand over your coins.</p><div class="glass"><h2>Find a Pokémon</h2><label for="q">Search every series and set</label><input id="q" type="search" enterkeyhint="search" placeholder="e.g. Gengar"><p><button id="go">Search</button></p>
+<nav id="bar"><button data-sheet="scan" aria-label="Scan a photo"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg></button><button data-sheet="list" aria-label="My wishlist"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"/></svg></button><button data-sheet="settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/><circle cx="12" cy="12" r="7"/></svg></button></nav>
+<h1>Gotta price ’em all</h1><p class="tag">Trainer, check the price before you hand over your coins.</p><div class="glass"><h2>Find a Pokémon</h2><label for="q">Search every series and set</label><input id="q" type="search" enterkeyhint="search" placeholder="e.g. Gengar"><p><button id="go">Search</button></p>
 <h2>Or choose your set</h2>
 <label for="lang">Card language</label><select id="lang"><option value="en">English cards</option><option value="ja">Japanese cards</option></select>
 <label for="cur">Currency</label><select id="cur"><option value="AUD">Australian dollars (A$)</option><option value="JPY">Japanese yen (¥)</option></select>
@@ -87,14 +94,15 @@ body:has(#guide[open]){overflow:hidden}
 <div class="glass"><label for="bg">Your background picture</label><input id="bg" type="file" accept="image/*"><p><button id="nobg">Use the colour background</button></p><p id="bgnote" class="note">The picture stays on this device.</p></div>
 <div class="glass"><h2>Help</h2><button class="openguide">Read the guide again</button><p class="note">Version <span class="ver"></span></p></div>
 </main>
+<dialog class="sheet" id="scan" aria-label="Scan a photo"><button class="x" aria-label="Close">✕</button></dialog><dialog class="sheet" id="list" aria-label="My wishlist"><button class="x" aria-label="Close">✕</button></dialog><dialog class="sheet" id="settings" aria-label="Settings"><button class="x" aria-label="Close">✕</button></dialog>
 <dialog id="guide" aria-labelledby="gtitle"><div class="glass"><h2 id="gtitle">Welcome, Trainer!</h2>
 <p>Check a card’s price before you buy or sell.</p>
 <ol>
 <li><b>Pick</b> English or Japanese cards and your currency.</li>
 <li><b>Find cards</b> by searching a Pokémon or choosing a series and set.</li>
 <li><b>Tap a card</b> to see it large. Enter the shop’s price or offer to see if it’s fair.</li>
-<li><b>Wishlist:</b> tap a card, then Add to wishlist.</li>
-<li><b>Scan a photo</b> of a few English or Japanese cards (pick the card language first), then tick the correct matches.</li>
+<li><b>Wishlist:</b> tap a card, then Add to wishlist. Open it with the heart at the top.</li>
+<li><b>Camera:</b> scan a photo of a few English or Japanese cards (pick the card language first), then tick the correct matches.</li>
 </ol>
 <p class="note">Prices are a guide from overseas markets, mostly for ungraded cards. Check the card’s condition and version. Your wishlist and saved checks stay on your phone.</p>
 <button id="gclose">Let’s go</button><p class="note">Version <span class="ver"></span></p></div></dialog>
@@ -199,6 +207,7 @@ let wish=[],viewing=null;
 try{wish=JSON.parse(localStorage.getItem('wish'))||[]}catch(e){}
 const same=(a,b)=>a.id===b.id&&a.lang===b.lang;
 function openCard(w){
+ document.querySelectorAll('.sheet[open]').forEach(d=>d.close());
  viewing=w;const big=$('big');big.hidden=true;big.removeAttribute('src');
  if(w.image){big.alt=w.label;big.onload=()=>big.hidden=false;big.src=w.image+'/high.webp'}
  $('item').value=w.label+' '+w.set+(w.lang==='ja'?' Japanese':'');$('item').oninput();
@@ -322,6 +331,11 @@ $('addticked').onclick=()=>{let n=0;
   if(!wish.some(x=>same(x,w))){toggle(w);n++}box.checked=false});
  $('scannote').textContent=n+' added to your wishlist.'
 };
+$('scan').append($('photo').closest('.glass'));
+$('list').append($('wish').closest('.glass'));
+$('settings').append($('bg').closest('.glass'),document.querySelector('main .openguide').closest('.glass'));
+document.querySelectorAll('[data-sheet]').forEach(b=>b.onclick=()=>{const d=$(b.dataset.sheet);d.showModal();d.scrollTop=0});
+document.querySelectorAll('.sheet').forEach(d=>{d.querySelector('.x').onclick=()=>d.close();d.onclick=e=>{if(e.target===d)d.close()}});
 $('heart').onclick=()=>viewing&&toggle(viewing);
 wishList();show();list();loadSeries();
 function setBg(u){document.body.classList.toggle('photo',!!u);if(u)document.body.style.setProperty('--bgimg','url("'+u+'")')}
@@ -332,7 +346,7 @@ $('bg').onchange=()=>{const f=$('bg').files[0];if(!f)return;const i=new Image();
  i.onerror=()=>$('bgnote').textContent='Couldn’t open that picture. Try a JPG or PNG.';
  i.src=URL.createObjectURL(f)};
 $('nobg').onclick=()=>{setBg();$('bg').value='';try{localStorage.removeItem('bg')}catch(e){}$('bgnote').textContent='Colour background restored.'};
-const V='1.1';
+const V='1.2';
 async function update(){
  try{
   const t=await(await fetch(location.pathname,{cache:'no-store'})).text();
