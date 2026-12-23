@@ -1,0 +1,1 @@
+{"name": "Pokémon price check", "short_name": "Price check", "start_url": ".", "display": "standalone", "background_color": "#2a67d1", "theme_color": "#e3262f", "icons": [{"src": "icon-512.png", "sizes": "512x512", "type": "image/png"}]}

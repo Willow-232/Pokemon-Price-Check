@@ -3,36 +3,51 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Pokémon price check</title>
 <meta name="claude:search" content="Browse Pokémon cards set by set with approximate market prices in Australian dollars. Tap a card, enter a shop’s price or offer, and see whether it is fair.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;700;800&display=swap">
 <style>
-:root{color-scheme:light;--bg:#eef1f6;--card:#fff;--ink:#17213a;--mute:#56607a;--line:#c9d0df;--blue:#2a55b5;--good:#146c43;--ok:#8a5a00;--bad:#b3261e;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#121827;--card:#1c2437;--ink:#eef1f8;--mute:#aab3ca;--line:#37415c;--blue:#8fadff;--good:#6fd3a0;--ok:#f0bd55;--bad:#ff9a91}}
-:root[data-theme=dark]{color-scheme:dark;--bg:#121827;--card:#1c2437;--ink:#eef1f8;--mute:#aab3ca;--line:#37415c;--blue:#8fadff;--good:#6fd3a0;--ok:#f0bd55;--bad:#ff9a91}
-*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0)}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+:root{color-scheme:light;--ink:#142049;--mute:#445078;--glass:rgba(255,255,255,.55);--edge:rgba(255,255,255,.85);--field:rgba(255,255,255,.7);--blue:#1f4fc4;--good:#0d6b3f;--ok:#845300;--bad:#b3141c;--base:#dbe8ff}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--ink:#f3f5ff;--mute:#bfc8ee;--glass:rgba(24,32,70,.55);--edge:rgba(255,255,255,.22);--field:rgba(10,16,44,.6);--blue:#9db8ff;--good:#73e0a8;--ok:#ffd257;--bad:#ff9d98;--base:#0c1233}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--ink);font:16px/1.45 Nunito,system-ui,sans-serif;background:var(--base);padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(circle at 10% 8%,rgba(255,62,62,.75),transparent 34%),radial-gradient(circle at 95% 22%,rgba(255,205,20,.8),transparent 32%),radial-gradient(circle at 15% 65%,rgba(30,120,255,.6),transparent 38%),radial-gradient(circle at 85% 90%,rgba(40,195,110,.6),transparent 36%)}
 main{max-width:34rem;margin:auto;padding:1rem}
-h1{font-size:1.7rem;margin:.2rem 0 1rem}h2{font-size:1.15rem;margin:2rem 0 .6rem}
-label{display:block;font-weight:600;margin:.7rem 0 .2rem}
-input,select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:.6rem;width:100%}
+.glass,#verdict{background:var(--glass);border:1px solid var(--edge);border-radius:26px;box-shadow:inset 0 1px 1px var(--edge),0 10px 30px rgba(10,20,70,.22);-webkit-backdrop-filter:blur(18px) saturate(170%);backdrop-filter:blur(18px) saturate(170%);padding:1rem;margin-bottom:1rem}
+h1{font-size:2.3rem;line-height:1.05;margin:.6rem 0 .2rem}h2{margin:.2rem 0 .6rem;font-size:1.35rem}
+.tag{margin:0 0 1rem}
+label{display:block;font-weight:600;margin:.7rem 0 .25rem}
+input,select,button{font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--edge);border-radius:999px;padding:.65rem .9rem;width:100%;box-shadow:inset 0 1px 2px rgba(10,20,70,.18)}
 input{font-size:1.2rem}
-button{cursor:pointer}:focus-visible{outline:3px solid var(--blue)}
+button{cursor:pointer;font-weight:600}button:active{transform:scale(.96)}button:disabled{opacity:.5}
+:focus-visible{outline:3px solid var(--blue)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
-button[aria-pressed=true]{border:2px solid var(--blue);color:var(--blue);font-weight:700}
-#verdict{margin-top:1rem;background:var(--card);border-left:8px solid var(--line);padding:1rem;border-radius:4px}
-#verdict b{display:block;font-size:1.6rem}
-p.note{color:var(--mute);font-size:.9rem}
-ul{list-style:none;padding:0;margin:.6rem 0}
-li{display:flex;justify-content:space-between;gap:1rem;padding:.6rem 0;border-bottom:1px solid var(--line)}
-li button{width:auto;padding:.3rem .7rem;flex:none}
-a{color:var(--blue)}
-#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(6.5rem,1fr));gap:.5rem}#grid button{padding:.25rem;font-size:.8rem}#grid img{display:block;width:100%;aspect-ratio:63/88;object-fit:contain}
+button[aria-pressed=true],#save:not(:disabled){background:linear-gradient(#e8343c,#b8101a);color:#fff}
+#verdict{margin-top:1rem;border-left:10px solid var(--edge)}#verdict b{display:block;font-size:1.6rem}
+.note{color:var(--mute);font-size:.9rem}a{color:var(--blue)}
+ul{list-style:none;padding:0;margin:.6rem 0 0}
+li{display:flex;justify-content:space-between;gap:1rem;padding:.6rem 0;border-bottom:1px solid var(--edge)}li button{width:auto;flex:none}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(6.5rem,1fr));gap:.6rem}
+#grid button{position:relative;overflow:hidden;padding:.35rem;border-radius:14px;font-size:.8rem}
+#grid img{display:block;width:100%;aspect-ratio:63/88;object-fit:contain}
+#grid strong{margin-top:.25rem;background:#ffd21f;color:#142049;border-radius:999px}
+#grid button::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 35%,rgba(120,240,255,.45),rgba(255,120,220,.4),rgba(255,235,90,.45),transparent 65%);transform:translateX(-120%)}
+#grid button:hover::after,#grid button:active::after{transform:translateX(120%);transition:transform .7s}
+@media(prefers-reduced-motion:reduce){#grid button::after{display:none}}
+body.photo::before{background:var(--bgimg) center/cover}
+h1,h2,#verdict b{font-family:'Lilita One',Nunito,sans-serif;font-weight:400;letter-spacing:.02em}
+h1{color:#fff;text-shadow:0 3px 0 #16307a,0 6px 14px rgba(10,20,70,.4)}
+.tag{font-weight:800;color:#fff;text-shadow:0 1px 4px #16307a}
+.glass{border-top:8px solid #e3262f}.glass+.glass{border-top-color:#ffcb05}
+button{background:#ffcb05;color:#142049;border:2px solid #16307a;font-weight:800}
+#grid button{background:var(--field);color:var(--ink)}
+body:not(.photo)::before{background:linear-gradient(165deg,#e3262f 0 30%,#ffcb05 30% 34%,#2a67d1 34%)}
 </style></head><body><main>
-<h1>Pokémon cards</h1><h2>Browse sets</h2>
+<h1>Gotta price ’em all</h1><p class="tag">Trainer, check the price before you hand over your coins.</p><div class="glass"><h2>Choose your set</h2>
 <label for="cur">Currency</label><select id="cur"><option value="AUD">Australian dollars (A$)</option><option value="JPY">Japanese yen (¥)</option></select>
 <label for="series">Series</label><select id="series"><option value="me">Mega Evolution</option><option value="sv">Scarlet &amp; Violet</option><option value="swsh">Sword &amp; Shield</option></select>
 <label for="set">Set</label><select id="set"></select>
 <p id="status" class="note" role="status"></p>
 <div id="grid"></div>
-<h2 id="check">Am I being ripped off?</h2>
+</div><div class="glass"><h2 id="check">Am I being ripped off?</h2>
 <div class="two"><button id="buy" aria-pressed="true">I’m buying</button><button id="sell" aria-pressed="false">I’m selling</button></div>
 <label for="item">What is it?</label><input id="item" placeholder="Card name, number and grade">
 <p class="note"><a id="ebay" target="_blank" rel="noopener" href="https://www.ebay.com.au/">Look up recent sold prices on eBay Australia</a></p>
@@ -44,8 +59,9 @@ a{color:var(--blue)}
 <p id="source" class="note"></p>
 <div id="verdict" aria-live="polite"></div>
 <p><button id="save">Save this check</button></p>
-<ul id="saved"></ul>
+<ul id="saved"></ul></div>
 
+<div class="glass"><label for="bg">Your background picture</label><input id="bg" type="file" accept="image/*"><p><button id="nobg">Use the colour background</button></p><p id="bgnote" class="note">The picture stays on this device.</p></div>
 </main>
 <script>
 const $=id=>document.getElementById(id),sym=()=>$('cur').value==='JPY'?'¥':'A$',money=n=>sym()+n.toFixed($('cur').value==='JPY'?0:2);
@@ -56,8 +72,8 @@ function judge(){
  if(!(m>0&&s>0))return null;
  const r=s/m,pct=Math.round(r*100);
  let v;
- if(mode==='buy')v=r<=1.1?['Fair price','good']:r<=1.25?['A bit high','ok']:['Too expensive','bad'];
- else v=r>=.7?['Strong offer','good']:r>=.5?['Typical trade offer','ok']:['Low offer','bad'];
+ if(mode==='buy')v=r<=1.1?['Fair price. Catch it!','good']:r<=1.25?['A bit high. Haggle!','ok']:['Too expensive. Run away!','bad'];
+ else v=r>=.7?['Strong offer. Super effective!','good']:r>=.5?['Typical trade offer','ok']:['Low offer. Walk away!','bad'];
  const tip=mode==='buy'?'Aim to pay up to '+money(m*1.1)+'.':'Try for at least '+money(m*.6)+'.';
  return{title:v[0],tone:v[1],text:'That’s '+pct+'% of market. '+tip}
 }
@@ -78,7 +94,7 @@ function store(){try{localStorage.setItem('checks',JSON.stringify(saved))}catch(
 ['buy','sell'].forEach(k=>$(k).onclick=()=>{mode=k;$('buy').setAttribute('aria-pressed',k==='buy');$('sell').setAttribute('aria-pressed',k==='sell');labels();show()});
 $('market').oninput=$('shop').oninput=show;
 $('item').oninput=()=>$('ebay').href=$('item').value?'https://www.ebay.com.au/sch/i.html?LH_Sold=1&LH_Complete=1&_nkw='+encodeURIComponent('pokemon '+$('item').value):'https://www.ebay.com.au/';
-$('save').onclick=()=>{const v=judge();if(!v)return;saved.unshift(($('item').value||'Unnamed item')+': '+(mode==='buy'?'shop ':'offer ')+money(+$('shop').value)+', market '+money(+$('market').value)+'. '+v.title+'.');store()};
+$('save').onclick=()=>{const v=judge();if(!v)return;saved.unshift(($('item').value||'Unnamed item')+': '+(mode==='buy'?'shop ':'offer ')+money(+$('shop').value)+', market '+money(+$('market').value)+'. '+v.title);store()};
 let rate=null;
 const rates=fetch('https://api.frankfurter.dev/v1/latest?base=USD&symbols=AUD,EUR,JPY').then(r=>r.json()).then(d=>rate={AUD:{usd:d.rates.AUD,eur:d.rates.AUD/d.rates.EUR},JPY:{usd:d.rates.JPY,eur:d.rates.JPY/d.rates.EUR}}).catch(()=>{});
 const cache={};
@@ -143,4 +159,12 @@ $('cur').onchange=async()=>{
  show()
 };
 show();list();loadSeries();
+function setBg(u){document.body.classList.toggle('photo',!!u);if(u)document.body.style.setProperty('--bgimg','url("'+u+'")')}
+try{setBg(localStorage.getItem('bg'))}catch(e){}
+$('bg').onchange=()=>{const f=$('bg').files[0];if(!f)return;const i=new Image();
+ i.onload=()=>{const k=Math.min(1,1200/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(i.src);
+  const u=c.toDataURL('image/jpeg',.8);setBg(u);try{localStorage.setItem('bg',u);$('bgnote').textContent='Background saved on this device.'}catch(e){$('bgnote').textContent='Set for now, but it couldn’t be saved.'}};
+ i.onerror=()=>$('bgnote').textContent='Couldn’t open that picture. Try a JPG or PNG.';
+ i.src=URL.createObjectURL(f)};
+$('nobg').onclick=()=>{setBg();$('bg').value='';try{localStorage.removeItem('bg')}catch(e){}$('bgnote').textContent='Colour background restored.'};
 </script></body></html>
