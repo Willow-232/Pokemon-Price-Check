@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en-AU"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pokémon price check</title>
+<meta name="claude:search" content="Browse Pokémon cards set by set with approximate market prices in Australian dollars. Tap a card, enter a shop’s price or offer, and see whether it is fair.">
+<style>
+:root{color-scheme:light;--bg:#eef1f6;--card:#fff;--ink:#17213a;--mute:#56607a;--line:#c9d0df;--blue:#2a55b5;--good:#146c43;--ok:#8a5a00;--bad:#b3261e;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#121827;--card:#1c2437;--ink:#eef1f8;--mute:#aab3ca;--line:#37415c;--blue:#8fadff;--good:#6fd3a0;--ok:#f0bd55;--bad:#ff9a91}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#121827;--card:#1c2437;--ink:#eef1f8;--mute:#aab3ca;--line:#37415c;--blue:#8fadff;--good:#6fd3a0;--ok:#f0bd55;--bad:#ff9a91}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:34rem;margin:auto;padding:1rem}
+h1{font-size:1.7rem;margin:.2rem 0 1rem}h2{font-size:1.15rem;margin:2rem 0 .6rem}
+label{display:block;font-weight:600;margin:.7rem 0 .2rem}
+input,select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:.6rem;width:100%}
+input{font-size:1.2rem}
+button{cursor:pointer}:focus-visible{outline:3px solid var(--blue)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+button[aria-pressed=true]{border:2px solid var(--blue);color:var(--blue);font-weight:700}
+#verdict{margin-top:1rem;background:var(--card);border-left:8px solid var(--line);padding:1rem;border-radius:4px}
+#verdict b{display:block;font-size:1.6rem}
+p.note{color:var(--mute);font-size:.9rem}
+ul{list-style:none;padding:0;margin:.6rem 0}
+li{display:flex;justify-content:space-between;gap:1rem;padding:.6rem 0;border-bottom:1px solid var(--line)}
+li button{width:auto;padding:.3rem .7rem;flex:none}
+a{color:var(--blue)}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(6.5rem,1fr));gap:.5rem}#grid button{padding:.25rem;font-size:.8rem}#grid img{display:block;width:100%;aspect-ratio:63/88;object-fit:contain}
+</style></head><body><main>
+<h1>Pokémon cards</h1><h2>Browse sets</h2>
+<label for="series">Series</label><select id="series"><option value="me">Mega Evolution</option><option value="sv">Scarlet &amp; Violet</option><option value="swsh">Sword &amp; Shield</option></select>
+<label for="set">Set</label><select id="set"></select>
+<p id="status" class="note" role="status"></p>
+<div id="grid"></div>
+<h2 id="check">Am I being ripped off?</h2>
+<div class="two"><button id="buy" aria-pressed="true">I’m buying</button><button id="sell" aria-pressed="false">I’m selling</button></div>
+<label for="item">What is it?</label><input id="item" placeholder="Card name, number and grade">
+<p class="note"><a id="ebay" target="_blank" rel="noopener" href="https://www.ebay.com.au/">Look up recent sold prices on eBay Australia</a></p>
+<div class="two">
+<div><label for="market">Market price (A$)</label><input id="market" type="number" inputmode="decimal" min="0"></div>
+<div><label for="shop" id="shopLabel">Shop price (A$)</label><input id="shop" type="number" inputmode="decimal" min="0"></div>
+</div>
+<label for="finish">Version</label><select id="finish" disabled></select>
+<p id="source" class="note"></p>
+<div id="verdict" aria-live="polite"></div>
+<p><button id="save">Save this check</button></p>
+<ul id="saved"></ul>
+
+</main>
+<script>
+const $=id=>document.getElementById(id),money=n=>'A$'+n.toFixed(2);
+let mode='buy',saved=[];
+try{saved=JSON.parse(localStorage.getItem('checks'))||[]}catch(e){}
+function judge(){
+ const m=+$('market').value,s=+$('shop').value;
+ if(!(m>0&&s>0))return null;
+ const r=s/m,pct=Math.round(r*100);
+ let v;
+ if(mode==='buy')v=r<=1.1?['Fair price','good']:r<=1.25?['A bit high','ok']:['Too expensive','bad'];
+ else v=r>=.7?['Strong offer','good']:r>=.5?['Typical trade offer','ok']:['Low offer','bad'];
+ const tip=mode==='buy'?'Aim to pay up to '+money(m*1.1)+'.':'Try for at least '+money(m*.6)+'.';
+ return{title:v[0],tone:v[1],text:'That’s '+pct+'% of market. '+tip}
+}
+function show(){
+ const v=judge(),box=$('verdict');
+ box.style.borderColor=v?'var(--'+v.tone+')':'';
+ box.innerHTML=v?'<b style="color:var(--'+v.tone+')">'+v.title+'</b>'+v.text:'Enter both prices to get an answer.';
+ $('save').disabled=!v;
+}
+function list(){
+ $('saved').textContent='';
+ saved.forEach((c,i)=>{
+  const li=document.createElement('li'),t=document.createElement('span'),x=document.createElement('button');
+  t.textContent=c;x.textContent='Remove';x.onclick=()=>{saved.splice(i,1);store()};
+  li.append(t,x);$('saved').append(li)})
+}
+function store(){try{localStorage.setItem('checks',JSON.stringify(saved))}catch(e){}list()}
+['buy','sell'].forEach(k=>$(k).onclick=()=>{mode=k;$('buy').setAttribute('aria-pressed',k==='buy');$('sell').setAttribute('aria-pressed',k==='sell');$('shopLabel').textContent=k==='buy'?'Shop price (A$)':'Their offer (A$)';show()});
+$('market').oninput=$('shop').oninput=show;
+$('item').oninput=()=>$('ebay').href=$('item').value?'https://www.ebay.com.au/sch/i.html?LH_Sold=1&LH_Complete=1&_nkw='+encodeURIComponent('pokemon '+$('item').value):'https://www.ebay.com.au/';
+$('save').onclick=()=>{const v=judge();if(!v)return;saved.unshift(($('item').value||'Unnamed item')+': '+(mode==='buy'?'shop ':'offer ')+money(+$('shop').value)+', market '+money(+$('market').value)+'. '+v.title+'.');store()};
+let rate=null;
+const rates=fetch('https://api.frankfurter.dev/v1/latest?base=USD&symbols=AUD,EUR').then(r=>r.json()).then(d=>rate={usd:d.rates.AUD,eur:d.rates.AUD/d.rates.EUR}).catch(()=>{});
+const cache={};
+function card(id){return cache[id]||(cache[id]=get('cards/'+id).catch(e=>{delete cache[id];throw e}))}
+function prices(c){
+ const out=[];if(!rate)return out;
+ const p=c.pricing||{};
+ for(const[k,v]of Object.entries(p.tcgplayer||{}))if(v&&v.marketPrice>0)out.push({name:k.replace(/-/g,' '),aud:v.marketPrice*rate.usd,from:'TCGplayer (US)'});
+ if(!out.length&&p.cardmarket){const m=p.cardmarket;
+  if(m.trend>0)out.push({name:'standard',aud:m.trend*rate.eur,from:'Cardmarket (Europe)'});
+  if(m['trend-holo']>0)out.push({name:'holo',aud:m['trend-holo']*rate.eur,from:'Cardmarket (Europe)'})}
+ return out
+}
+let found=[];
+function useFinish(){const f=found[$('finish').selectedIndex];if(!f)return;$('market').value=f.aud.toFixed(2);$('source').textContent=f.from+' raw price, converted to AUD. Type over it for a graded card.';show()}
+$('finish').onchange=useFinish;
+let picked=0;
+async function pick(id){
+ const n=++picked;found=[];$('finish').textContent='';$('finish').disabled=true;$('source').textContent='Getting price…';
+ try{await rates;const c=await card(id);if(n!==picked)return;found=prices(c)}catch(e){if(n!==picked)return}
+ if(!found.length){$('source').textContent='No price available. Enter the market price from eBay sold listings.';return}
+ found.forEach(f=>$('finish').add(new Option(f.name+', A$'+f.aud.toFixed(2))));$('finish').disabled=false;useFinish()
+}
+let active=0;const queue=[];
+function pump(){while(active<4&&queue.length){const{id,el}=queue.shift();if(!el.isConnected)continue;active++;
+ rates.then(()=>card(id)).then(c=>{const p=prices(c);el.textContent=p.length?money(p[0].aud):'No price'}).catch(()=>el.textContent='No price').finally(()=>{active--;pump()})}}
+const seen=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){seen.unobserve(e.target);queue.push({id:e.target.dataset.id,el:e.target})}});pump()});
+const API='https://api.tcgdex.net/v2/en/';
+async function get(p){const r=await fetch(API+p);if(!r.ok)throw 0;return r.json()}
+const fail=()=>$('status').textContent='Couldn’t load cards. Check your connection and pick the set again.';
+let seriesRun=0,setRun=0;
+async function loadSeries(){
+ const n=++seriesRun;setRun++;$('grid').textContent='';$('set').textContent='';$('status').textContent='Loading sets…';
+ try{const d=await get('series/'+$('series').value);if(n!==seriesRun)return;
+  d.sets.slice().reverse().forEach(x=>$('set').add(new Option(x.name,x.id)));loadSet()}catch(e){if(n===seriesRun)fail()}
+}
+async function loadSet(){
+ const n=++setRun;$('grid').textContent='';$('status').textContent='Loading cards…';
+ try{const d=await get('sets/'+$('set').value);if(n!==setRun)return;
+  $('status').textContent=d.cards.length?d.cards.length+' cards. Tap one to price check it.':'No cards listed for this set yet.';
+  d.cards.forEach(c=>{
+   const b=document.createElement('button'),label=c.name+' '+c.localId;
+   if(c.image){const i=new Image();i.loading='lazy';i.alt=label;i.src=c.image+'/low.webp';b.append(i)}
+   b.append(label);const tag=document.createElement('strong');tag.style.display='block';tag.textContent='…';tag.dataset.id=c.id;b.append(tag);seen.observe(tag);
+   b.onclick=()=>{$('item').value=label+' '+d.name;$('item').oninput();$('market').value=$('shop').value='';show();pick(c.id);$('check').scrollIntoView()};
+   $('grid').append(b)})
+ }catch(e){if(n===setRun)fail()}
+}
+$('series').onchange=loadSeries;$('set').onchange=loadSet;
+show();list();loadSeries();
+</script></body></html>
