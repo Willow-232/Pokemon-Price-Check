@@ -54,7 +54,7 @@ body:has(#pop[open]){overflow:hidden}
 #guide::backdrop{background:rgba(8,14,44,.55)}#guide .glass{margin:0}
 #guide li{display:list-item;border:0;padding:.3rem 0}
 body:has(#guide[open]){overflow:hidden}
-#bar{position:sticky;top:calc(env(safe-area-inset-top,0px) + .5rem);z-index:5;display:flex;justify-content:flex-end;gap:.5rem;padding:.4rem;background:var(--glass);border:1px solid var(--edge);border-radius:999px;-webkit-backdrop-filter:blur(18px) saturate(170%);backdrop-filter:blur(18px) saturate(170%)}
+#bar{display:flex;gap:.6rem;margin-bottom:.4rem}
 #bar button{width:2.9rem;height:2.9rem;padding:0;display:grid;place-items:center}
 .sheet{width:min(94vw,34rem);max-height:88vh;max-height:88dvh;padding:0;border:0;border-radius:26px;background:var(--base);color:var(--ink);overflow:auto;overscroll-behavior:contain}
 .sheet::backdrop{background:rgba(8,14,44,.55)}
@@ -346,7 +346,7 @@ $('bg').onchange=()=>{const f=$('bg').files[0];if(!f)return;const i=new Image();
  i.onerror=()=>$('bgnote').textContent='Couldn’t open that picture. Try a JPG or PNG.';
  i.src=URL.createObjectURL(f)};
 $('nobg').onclick=()=>{setBg();$('bg').value='';try{localStorage.removeItem('bg')}catch(e){}$('bgnote').textContent='Colour background restored.'};
-const V='1.2';
+const V='1.3';
 async function update(){
  try{
   const t=await(await fetch(location.pathname,{cache:'no-store'})).text();
