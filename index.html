@@ -195,4 +195,15 @@ $('bg').onchange=()=>{const f=$('bg').files[0];if(!f)return;const i=new Image();
  i.onerror=()=>$('bgnote').textContent='Couldn’t open that picture. Try a JPG or PNG.';
  i.src=URL.createObjectURL(f)};
 $('nobg').onclick=()=>{setBg();$('bg').value='';try{localStorage.removeItem('bg')}catch(e){}$('bgnote').textContent='Colour background restored.'};
+const V='2';
+async function update(){
+ try{
+  const t=await(await fetch(location.pathname,{cache:'no-store'})).text();
+  const m=t.match(/const V='([^']+)'/);
+  if(!m||m[1]===V||sessionStorage.getItem('updated')===m[1])return;
+  sessionStorage.setItem('updated',m[1]);
+  await fetch(location.href,{cache:'reload'});location.reload()
+ }catch(e){}
+}
+update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)update()});
 </script></body></html>
