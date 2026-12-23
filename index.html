@@ -55,6 +55,8 @@ body:not(.photo)::before{background:linear-gradient(165deg,#e3262f 0 30%,#ffcb05
 <div id="grid"></div>
 </div><div class="glass"><h2 id="check">Am I being ripped off?</h2>
 <div class="two"><button id="buy" aria-pressed="true">I’m buying</button><button id="sell" aria-pressed="false">I’m selling</button></div>
+<img id="big" alt="" hidden style="display:block;width:100%;max-width:20rem;margin:1rem auto;border-radius:14px">
+<style>#big[hidden]{display:none!important}</style>
 <label for="item">What is it?</label><input id="item" placeholder="Card name, number and grade">
 <p class="note"><a id="ebay" target="_blank" rel="noopener" href="https://www.ebay.com.au/">Look up recent sold prices on eBay Australia</a></p>
 <div class="two">
@@ -99,6 +101,7 @@ function list(){
 function store(){try{localStorage.setItem('checks',JSON.stringify(saved))}catch(e){}list()}
 ['buy','sell'].forEach(k=>$(k).onclick=()=>{mode=k;$('buy').setAttribute('aria-pressed',k==='buy');$('sell').setAttribute('aria-pressed',k==='sell');labels();show()});
 $('market').oninput=$('shop').oninput=show;
+$('item').addEventListener('input',()=>$('big').hidden=true);
 $('item').oninput=()=>$('ebay').href=$('item').value?'https://www.ebay.com.au/sch/i.html?LH_Sold=1&LH_Complete=1&_nkw='+encodeURIComponent('pokemon '+$('item').value):'https://www.ebay.com.au/';
 $('save').onclick=()=>{const v=judge();if(!v)return;saved.unshift(($('item').value||'Unnamed item')+': '+(mode==='buy'?'shop ':'offer ')+money(+$('shop').value)+', market '+money(+$('market').value)+'. '+v.title);store()};
 let rate=null;
@@ -150,7 +153,7 @@ function tile(c,setName,showSet){
  b.append(label);
  if(showSet){const t=document.createElement('small');t.style.display='block';t.textContent=setName;b.append(t)}
  const tag=document.createElement('strong');tag.style.display='block';tag.textContent='…';tag.dataset.id=c.id;b.append(tag);seen.observe(tag);
- b.onclick=()=>{$('item').value=label+' '+setName;$('item').oninput();$('market').value=$('shop').value='';show();pick(c.id);$('check').scrollIntoView()};
+ b.onclick=()=>{const big=$('big');big.hidden=true;big.removeAttribute('src');if(c.image){big.alt=label;big.onload=()=>big.hidden=false;big.src=c.image+'/high.webp'}$('item').value=label+' '+setName;$('item').oninput();$('market').value=$('shop').value='';show();pick(c.id);$('check').scrollIntoView()};
  $('grid').append(b)
 }
 let allSets=null;
