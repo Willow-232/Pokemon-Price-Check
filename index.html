@@ -193,10 +193,23 @@ let seriesRun=0,setRun=0;
 async function loadSeries(){
  const n=++seriesRun;setRun++;$('grid').textContent='';$('set').textContent='';$('status').textContent='Loading sets…';
  try{const d=await get('series/'+encodeURIComponent($('series').value));if(n!==seriesRun)return;
-  d.sets.slice().reverse().forEach(x=>$('set').add(new Option(english(jaSets,x),x.id)));loadSet()}catch(e){if(n===seriesRun)fail()}
+  d.sets.slice().reverse().forEach(x=>$('set').add(new Option(english(jaSets,x),x.id)));
+  seriesSets=d.sets;$('set').add(new Option('All sets','all'),0);$('set').selectedIndex=Math.min(1,$('set').length-1);loadSet()}catch(e){if(n===seriesRun)fail()}
+}
+let seriesSets=[];
+async function loadAll(n){
+ $('status').textContent='Loading every set in this series…';
+ const sets=seriesSets.slice(),got=[],queue=sets.map((x,i)=>i);
+ await Promise.all(Array.from({length:5},async()=>{while(queue.length&&n===setRun){const i=queue.shift();try{got[i]=await get('sets/'+encodeURIComponent(sets[i].id))}catch(e){}}}));
+ if(n!==setRun)return;
+ let total=0,missed=0;
+ for(let i=sets.length-1;i>=0;i--){const d=got[i];if(!d){missed++;continue}d.cards.forEach(c=>tile(c,english(jaSets,d),true,i));total+=d.cards.length}
+ $('status').textContent=total+' cards. Tap one to price check it.'+(missed?' '+missed+' sets didn’t load. Pick All sets again.':'');
+ applyFilters()
 }
 async function loadSet(){
  const n=++setRun;$('grid').textContent='';$('status').textContent='Loading cards…';
+ if($('set').value==='all')return loadAll(n);
  try{const d=await get('sets/'+encodeURIComponent($('set').value));if(n!==setRun)return;
   $('status').textContent=d.cards.length?d.cards.length+' cards. Tap one to price check it.':'No cards listed for this set yet.';
   d.cards.forEach(c=>tile(c,english(jaSets,d)));applyFilters();
@@ -369,7 +382,7 @@ $('bg').onchange=()=>{const f=$('bg').files[0];if(!f)return;const i=new Image();
  i.onerror=()=>$('bgnote').textContent='Couldn’t open that picture. Try a JPG or PNG.';
  i.src=URL.createObjectURL(f)};
 $('nobg').onclick=()=>{setBg();$('bg').value='';try{localStorage.removeItem('bg')}catch(e){}$('bgnote').textContent='Colour background restored.'};
-const V='2.2';
+const V='2.3';
 async function update(){
  try{
   const t=await(await fetch(location.pathname,{cache:'no-store'})).text();
