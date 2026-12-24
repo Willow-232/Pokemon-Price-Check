@@ -1,5 +1,5 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-const SERIES = { en: ['swsh', 'sv', 'me'], ja: ['S', 'SV', 'M'] };
+const SERIES = { en: ['bw', 'xy', 'sm', 'swsh', 'sv', 'me'], ja: ['BW', 'XY', 'SM', 'S', 'SV', 'M'] };
 const today = new Date().toISOString().slice(0, 10);
 let saved = 0;
 
