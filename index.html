@@ -67,9 +67,11 @@ body:has(.sheet[open]){overflow:hidden}
 <h2>Or choose your set</h2>
 <label for="lang">Card language</label><select id="lang"><option value="en">English cards</option><option value="ja">Japanese cards</option></select>
 <label for="cur">Currency</label><select id="cur"><option value="AUD">Australian dollars (A$)</option><option value="JPY">Japanese yen (¥)</option></select>
-<label for="series">Series</label><select id="series"><option value="me">Mega Evolution</option><option value="sv">Scarlet &amp; Violet</option><option value="swsh">Sword &amp; Shield</option></select>
+<label for="series">Series</label><select id="series"><option value="me">Mega Evolution</option><option value="sv">Scarlet &amp; Violet</option><option value="swsh">Sword &amp; Shield</option><option value="sm">Sun &amp; Moon</option><option value="xy">XY</option><option value="bw">Black &amp; White</option></select>
 <label for="set">Set</label><select id="set"></select>
 <p id="status" class="note" role="status"></p>
+<div id="filters" class="two" hidden><div><label for="rarity">Filter by</label><select id="rarity"><option value="">All rarities</option><option>Double Rare</option><option>Ultra Rare</option><option>Illustration Rare</option><option>Special Illustration Rare</option></select></div><div><label for="sort">Sort by</label><select id="sort"><option value="">Default order</option><option value="high">Price: high to low</option><option value="low">Price: low to high</option><option value="new">Release date: newest</option><option value="old">Release date: oldest</option><option value="num">Card number</option></select></div></div>
+<p id="filternote" class="note" role="status"></p>
 <div id="grid"></div>
 </div><div class="glass"><h2>My wishlist</h2><p id="wishnote" class="note"></p><ul id="wish"></ul></div>
 <div class="glass"><h2>Scan a photo</h2><label for="photo">Close-up of a few cards, in the card language chosen at the top</label><input id="photo" type="file" accept="image/*"><p id="scannote" class="note" role="status">Free and read on your phone. Check every match.</p><ul id="matches"></ul><button id="addticked" hidden>Add ticked to wishlist</button></div>
@@ -197,7 +199,7 @@ async function loadSet(){
  const n=++setRun;$('grid').textContent='';$('status').textContent='Loading cards…';
  try{const d=await get('sets/'+encodeURIComponent($('set').value));if(n!==setRun)return;
   $('status').textContent=d.cards.length?d.cards.length+' cards. Tap one to price check it.':'No cards listed for this set yet.';
-  d.cards.forEach(c=>tile(c,english(jaSets,d)));
+  d.cards.forEach(c=>tile(c,english(jaSets,d)));applyFilters();
  }catch(e){if(n===setRun)fail()}
 }
 const pairs=t=>Object.fromEntries(t.split('|').map(x=>[x.slice(0,x.indexOf(':')),x.slice(x.indexOf(':')+1)]));
@@ -226,13 +228,34 @@ function wishList(){
   o.textContent=w.label+', '+w.set+(w.lang==='ja'?' (Japanese)':'');o.style.flex='1';o.onclick=()=>openCard(w);
   x.textContent='Remove';x.onclick=()=>toggle(w);li.append(o,x);$('wish').append(li)})
 }
-function tile(c,setName,showSet){
+let filterRun=0;
+async function applyFilters(){
+ const n=++filterRun,r=$('rarity').value.toLowerCase(),sort=$('sort').value,l=$('lang').value,all=[...$('grid').children];
+ $('filters').hidden=!all.length;$('filternote').textContent='';
+ const info=new Map();
+ if(all.length&&(r||sort==='high'||sort==='low')){
+  $('filternote').textContent='Checking '+all.length+' cards…';
+  const queue=[...all];
+  await Promise.all(Array.from({length:6},async()=>{while(queue.length&&n===filterRun){const b=queue.shift();try{await rates;info.set(b,await card(b.dataset.card,l))}catch(e){}}}));
+  if(n!==filterRun)return
+ }
+ const price=b=>{const d=info.get(b),p=d&&prices(d)[0];return p?p.value:null},num=k=>b=>+b.dataset[k];
+ const by={high:[price,-1],low:[price,1],new:[num('i'),-1],old:[num('i'),1],num:[num('n'),1]}[sort];
+ all.sort((a,b)=>{if(by){const x=by[0](a),y=by[0](b);if(x!==y)return x===null?1:y===null?-1:(x-y)*by[1]}return a.dataset.pos-b.dataset.pos});
+ let shown=0;
+ all.forEach(b=>{b.hidden=!!r&&(info.get(b)?.rarity||'').toLowerCase()!==r;if(!b.hidden)shown++;$('grid').append(b)});
+ const missed=(r||sort==='high'||sort==='low')?all.length-info.size:0;
+ $('filternote').textContent=(r?shown+' cards match.':'')+(missed?' '+missed+' cards couldn’t be checked.':'')
+}
+$('rarity').onchange=$('sort').onchange=applyFilters;
+function tile(c,setName,showSet,order=0){
  const b=document.createElement('button'),label=c.name+' '+c.localId;
  if(c.image){const i=new Image();i.loading='lazy';i.alt=label;i.src=c.image+'/low.webp';b.append(i)}
  b.append(label);
  if(showSet){const t=document.createElement('small');t.style.display='block';t.textContent=setName;b.append(t)}
  const tag=document.createElement('strong');tag.style.display='block';tag.textContent='…';tag.dataset.id=c.id;b.append(tag);seen.observe(tag);
  b.onclick=()=>openCard({id:c.id,lang:$('lang').value,label,set:setName,image:c.image||''});
+ Object.assign(b.dataset,{card:c.id,i:order,n:parseInt(String(c.localId).replace(/^\D+/,''),10)||9999,pos:$('grid').children.length});
  $('grid').append(b)
 }
 let allSets=null;
@@ -252,7 +275,7 @@ async function search(){
   const setOf=c=>order.get(c.id.slice(0,c.id.lastIndexOf('-')))||{name:'Unknown set',i:-1};
   const hits=cards.filter(c=>!(c.image||'').includes('/tcgp/')).sort((a,b)=>setOf(b).i-setOf(a).i);
   $('status').textContent=hits.length?hits.length+' cards found, newest sets first.':'No cards found. Check the spelling.';
-  hits.forEach(c=>tile(c,setOf(c).name,true))
+  hits.forEach(c=>tile(c,setOf(c).name,true,setOf(c).i));applyFilters()
  }catch(e){if(n===setRun)$('status').textContent='Search didn’t work. Check your connection and try again.'}
 }
 $('go').onclick=search;$('q').onkeydown=e=>{if(e.key==='Enter')search()};
@@ -346,7 +369,7 @@ $('bg').onchange=()=>{const f=$('bg').files[0];if(!f)return;const i=new Image();
  i.onerror=()=>$('bgnote').textContent='Couldn’t open that picture. Try a JPG or PNG.';
  i.src=URL.createObjectURL(f)};
 $('nobg').onclick=()=>{setBg();$('bg').value='';try{localStorage.removeItem('bg')}catch(e){}$('bgnote').textContent='Colour background restored.'};
-const V='1.3';
+const V='2.2';
 async function update(){
  try{
   const t=await(await fetch(location.pathname,{cache:'no-store'})).text();
